@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartMarket — Smart Product Catalog &amp; AI Shopping Assistant</title>
+  <meta
+    name="description"
+    content="Katalog produk elektronik cerdas dengan deskripsi otomatis dan asisten belanja berbasis Gemini AI."
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23111111'/%3E%3Cpath d='M30 18L16 32l14 14M46 18L32 32l14 14' stroke='%23DFF86D' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <!-- 1. Thin Electric Lime Top Utility Bar -->
+  <div class="top-bar" role="region" aria-label="Status koneksi backend dan tautan sistem">
+    <div class="container top-bar__inner">
+      <button
+        type="button"
+        id="backend-status-btn"
+        class="status-pill"
+        title="Klik untuk memeriksa ulang koneksi backend"
+      >
+        <span class="status-dot" id="backend-status-dot" aria-hidden="true"></span>
+        <span id="backend-status-text">Memeriksa koneksi backend :9090...</span>
+        <span class="status-pill__meta" id="backend-sync-time"></span>
+      </button>
+
+      <nav class="top-bar__links" aria-label="Tautan developer backend">
+        <a href="/h2-console" target="_blank" rel="noopener noreferrer" class="top-bar__link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <ellipse cx="12" cy="5" rx="8" ry="3" stroke="currentColor" stroke-width="2" />
+            <path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5" stroke="currentColor" stroke-width="2" />
+            <path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" stroke="currentColor" stroke-width="2" />
+          </svg>
+          <span>/h2-console</span>
+        </a>
+        <a href="/api/products" target="_blank" rel="noopener noreferrer" class="top-bar__link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <span>/api/products</span>
+        </a>
+      </nav>
+    </div>
+  </div>
+
+  <!-- 2. Sticky Header -->
+  <header class="site-header" id="site-header">
+    <div class="container header__inner">
+      <a href="#top" id="brand-reset-btn" class="brand" title="SmartMarket — Kembali ke atas dan reset filter">
+        <span class="brand__mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M11 6L5 12l6 6M19 6l-6 6 6 6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <span class="brand__name">SmartMarket</span>
+      </a>
+
+      <form id="header-search-form" class="header-search" role="search" aria-label="Cari produk di katalog">
+        <span class="header-search__icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+            <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </span>
+        <input
+          type="search"
+          id="catalog-search-input"
+          class="header-search__input"
+          placeholder="Cari laptop, HP AMOLED, mechanical keyboard, atau spek..."
+          autocomplete="off"
+          aria-label="Filter katalog produk instan"
+        />
+        <button
+          type="button"
+          id="clear-search-btn"
+          class="header-search__clear"
+          aria-label="Hapus pencarian"
+          hidden
+        >
+          &times;
+        </button>
+        <button type="button" id="header-ask-ai-btn" class="header-search__ai-btn" title="Tanyakan kata kunci ini ke Gemini AI">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z" fill="currentColor" />
+          </svg>
+          <span>Tanya AI</span>
+        </button>
+      </form>
+
+      <nav class="header-nav" aria-label="Navigasi utama">
+        <a href="#catalog-section" class="header-nav__link">Katalog</a>
+        <a href="#ai-assistant-section" class="header-nav__link">AI Assistant</a>
+        <a href="#ai-logs-section" class="header-nav__link">
+          Riwayat AI
+          <span class="nav-count-badge" id="nav-logs-count">0</span>
+        </a>
+      </nav>
+
+      <button type="button" id="open-add-modal-btn" class="btn btn--primary header__cta">
+        + Tambah Produk
+      </button>
+    </div>
+  </header>
+
+  <!-- 3. Dynamic Horizontal Category Filter Strip -->
+  <section class="category-strip-section" aria-label="Filter kategori produk">
+    <div class="container">
+      <div class="category-strip" id="category-strip" role="tablist" aria-label="Kategori produk">
+        <button type="button" class="category-chip is-active" data-category-id="all" role="tab" aria-selected="true">
+          <span>Semua Produk</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <main id="top">
+    <!-- 4. Hero Banner + 2 Side-by-Side Promo Cards -->
+    <section class="hero-section">
+      <div class="container">
+        <div class="hero-banner">
+          <div class="hero-banner__content">
+            <div class="hero-badges">
+              <span class="badge badge--mint">Spring Boot + Gemini AI</span>
+              <span class="badge badge--lilac">Katalog Real-Time</span>
+            </div>
+            <h1 class="hero-banner__title">
+              Teknologi pilihan.<br />
+              Dipandu AI yang jujur.
+            </h1>
+            <p class="hero-banner__subtitle">
+              Jelajahi katalog perangkat elektronik terkurasi, bandingkan spesifikasi nyata, dan dapatkan rekomendasi personal langsung dari katalog toko melalui Gemini AI.
+            </p>
+            <div class="hero-banner__actions">
+              <a href="#catalog-section" class="btn btn--primary btn--lg">Jelajahi Katalog</a>
+              <a href="#ai-assistant-section" class="btn btn--ghost-dark btn--lg">Tanya AI Assistant</a>
+            </div>
+          </div>
+
+          <div class="hero-banner__visual" aria-hidden="true">
+            <svg viewBox="0 0 380 250" fill="none" xmlns="http://www.w3.org/2000/svg" class="hero-svg">
+              <defs>
+                <linearGradient id="heroBgGrad" x1="0" y1="0" x2="380" y2="250" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#EEF2FF" />
+                  <stop offset="60%" stop-color="#F5F5F7" />
+                  <stop offset="100%" stop-color="#E5DCFF" />
+                </linearGradient>
+                <linearGradient id="heroScreenGrad" x1="56" y1="42" x2="238" y2="156" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#18181B" />
+                  <stop offset="55%" stop-color="#27272A" />
+                  <stop offset="100%" stop-color="#111111" />
+                </linearGradient>
+                <linearGradient id="heroPhoneGrad" x1="255" y1="70" x2="330" y2="205" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#1E1B4B" />
+                  <stop offset="100%" stop-color="#111111" />
+                </linearGradient>
+              </defs>
+              <rect x="0" y="0" width="380" height="250" rx="24" fill="url(#heroBgGrad)" />
+              <circle cx="322" cy="48" r="28" fill="#DFF86D" />
+              <path d="M322 34l3.5 10.5L336 48l-10.5 3.5L322 62l-3.5-10.5L308 48l10.5-3.5L322 34z" fill="#111111" />
+              <!-- Sleek Laptop -->
+              <rect x="44" y="36" width="204" height="132" rx="14" fill="#111111" />
+              <rect x="52" y="44" width="188" height="114" rx="8" fill="url(#heroScreenGrad)" />
+              <rect x="66" y="60" width="82" height="10" rx="5" fill="#DFF86D" />
+              <rect x="66" y="78" width="120" height="8" rx="4" fill="#E5DCFF" opacity="0.9" />
+              <rect x="66" y="94" width="96" height="8" rx="4" fill="#FFFFFF" opacity="0.35" />
+              <rect x="66" y="114" width="60" height="24" rx="7" fill="#B7F5D0" />
+              <rect x="134" y="114" width="84" height="24" rx="7" fill="#27272A" stroke="#52525B" stroke-width="1.2" />
+              <path d="M26 172h240c2 0 4 2 4 4 0 7-6 12-14 12H36c-8 0-14-5-14-12 0-2 2-4 4-4z" fill="#D4D4D8" />
+              <rect x="118" y="172" width="56" height="5" rx="2.5" fill="#A1A1AA" />
+              <!-- Smartphone overlapping -->
+              <rect x="246" y="72" width="88" height="148" rx="18" fill="#111111" />
+              <rect x="252" y="78" width="76" height="136" rx="13" fill="url(#heroPhoneGrad)" />
+              <rect x="278" y="84" width="24" height="5" rx="2.5" fill="#27272A" />
+              <rect x="262" y="102" width="56" height="36" rx="8" fill="#DFF86D" />
+              <rect x="262" y="148" width="56" height="10" rx="5" fill="#E5DCFF" />
+              <rect x="262" y="166" width="42" height="8" rx="4" fill="#FFFFFF" opacity="0.4" />
+              <rect x="262" y="184" width="56" height="18" rx="6" fill="#B7F5D0" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Twin Promo Cards -->
+        <div class="promo-grid">
+          <!-- Left Promo Card: Electric Lime for Quick AI Assistant -->
+          <article class="promo-card promo-card--lime">
+            <div class="promo-card__top">
+              <span class="promo-tag promo-tag--dark">Asisten Belanja Gemini</span>
+              <h2 class="promo-card__title">Butuh saran cepat? Tanya AI di sini.</h2>
+              <p class="promo-card__desc">
+                Tulis kebutuhanmu (budget, aktivitas, atau fitur), lalu biarkan AI mencocokkannya dengan stok katalog.
+              </p>
+            </div>
+            <form id="promo-ai-form" class="promo-ai-form">
+              <input
+                type="text"
+                id="promo-ai-input"
+                class="promo-ai-form__input"
+                placeholder="Contoh: Laptop kuliah RAM 16GB di bawah 12 juta"
+                aria-label="Pertanyaan cepat untuk AI Assistant"
+              />
+              <button type="submit" class="btn btn--primary promo-ai-form__btn">
+                Minta Rekomendasi
+              </button>
+            </form>
+          </article>
+
+          <!-- Right Promo Card: Soft Lilac for Auto-AI Product Creation -->
+          <article class="promo-card promo-card--lilac">
+            <div class="promo-card__top">
+              <span class="promo-tag promo-tag--white">Auto-Copywriting AI</span>
+              <h2 class="promo-card__title">Tambah produk baru, deskripsi otomatis jadi.</h2>
+              <p class="promo-card__desc">
+                Masukkan nama perangkat, harga, kategori, dan spesifikasi teknis. Backend Spring AI otomatis menghasilkan deskripsi pemasaran profesional.
+              </p>
+            </div>
+            <div class="promo-card__actions">
+              <button type="button" id="promo-open-add-btn" class="btn btn--primary">
+                + Tambah Produk Baru
+              </button>
+              <a href="#catalog-section" class="btn btn--outline-dark">Lihat Katalog</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Product Catalog Section (4-Column Grid) -->
+    <section class="catalog-section" id="catalog-section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Katalog Produk</h2>
+            <p class="section-subtitle" id="catalog-count-label">Memuat produk dari server...</p>
+          </div>
+
+          <div class="catalog-controls">
+            <div id="active-filter-wrap" class="active-filter-wrap" hidden>
+              <span class="active-filter-pill" id="active-filter-text"></span>
+              <button type="button" id="reset-filters-btn" class="btn btn--ghost-sm">Reset Filter</button>
+            </div>
+
+            <label class="sort-control" for="sort-select">
+              <span class="sort-control__label">Urutkan:</span>
+              <select id="sort-select" class="sort-control__select" aria-label="Urutkan produk">
+                <option value="newest">Terbaru</option>
+                <option value="price-asc">Harga Terendah</option>
+                <option value="price-desc">Harga Tertinggi</option>
+                <option value="name-asc">Nama A-Z</option>
+              </select>
+            </label>
+
+            <button type="button" id="reload-products-btn" class="btn btn--outline-dark btn--sm">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M21 12a9 9 0 11-2.64-6.36" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                <path d="M21 3v6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Muat Ulang</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="catalog-error-box" class="alert-box alert-box--error" hidden></div>
+        <div id="catalog-grid" class="catalog-grid" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- 7. Dark-Contrast AI Shopping Assistant Section -->
+    <section class="ai-section" id="ai-assistant-section">
+      <div class="container">
+        <div class="ai-panel">
+          <div class="ai-panel__header">
+            <div>
+              <span class="ask-me-pill">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z" fill="currentColor" />
+                </svg>
+                <span>Ask me ...</span>
+              </span>
+              <h2 class="ai-panel__title">AI Shopping Assistant</h2>
+              <p class="ai-panel__subtitle">
+                Rekomendasi hanya diambil dari produk yang tersedia di katalog toko saat ini. Setiap sesi tanya-jawab otomatis tersimpan ke riwayat pencarian.
+              </p>
+            </div>
+          </div>
+
+          <div class="quick-prompts" aria-label="Contoh pertanyaan cepat">
+            <span class="quick-prompts__label">Prompt cepat:</span>
+            <div class="quick-prompts__list" id="ai-quick-prompts">
+              <button
+                type="button"
+                class="prompt-chip"
+                data-prompt="Rekomendasikan laptop untuk kuliah dan kerja multitasking di bawah 10 juta"
+              >
+                Laptop kuliah &lt; 10 juta
+              </button>
+              <button
+                type="button"
+                class="prompt-chip"
+                data-prompt="Smartphone dengan layar AMOLED 120Hz terbaik di katalog saat ini"
+              >
+                HP AMOLED 120Hz terbaik
+              </button>
+              <button
+                type="button"
+                class="prompt-chip"
+                data-prompt="Rekomendasi paket periferal kerja WFH (mouse dan keyboard) yang nyaman"
+              >
+                Mouse &amp; keyboard WFH
+              </button>
+              <button
+                type="button"
+                class="prompt-chip"
+                data-prompt="Perangkat audio wireless dengan Active Noise Cancelling untuk fokus"
+              >
+                Headphone ANC untuk fokus
+              </button>
+              <button
+                type="button"
+                class="prompt-chip"
+                data-prompt="Bandingkan MSI Bravo 15 B7ED dengan Lenovo ThinkPad E14 Gen 5 untuk kebutuhan desain dan coding"
+              >
+                Bandingkan MSI Bravo vs ThinkPad
+              </button>
+            </div>
+          </div>
+
+          <form id="ai-recommend-form" class="ai-form" novalidate>
+            <div class="ai-form__input-wrap">
+              <label for="ai-query-input" class="sr-only">Pertanyaan atau kebutuhan belanja</label>
+              <textarea
+                id="ai-query-input"
+                class="ai-form__textarea"
+                rows="2"
+                placeholder="Tanyakan kebutuhan Anda, misal: 'Saya butuh tablet atau laptop ringan untuk catatan kuliah dan presentasi di bawah 8 juta'"
+              ></textarea>
+            </div>
+            <div class="ai-form__footer">
+              <span class="ai-form__hint">Endpoint: <code>GET /api/ai/recommend?query=...</code></span>
+              <button type="submit" id="ai-submit-btn" class="btn btn--lime btn--lg">
+                <span id="ai-submit-spinner" class="spinner spinner--dark" hidden></span>
+                <span>Kirim ke Gemini AI</span>
+              </button>
+            </div>
+          </form>
+
+          <div id="ai-loading" class="ai-loading" hidden>
+            <span class="spinner spinner--lime" aria-hidden="true"></span>
+            <div>
+              <strong>Gemini AI sedang membaca seluruh katalog produk...</strong>
+              <p>Menyesuaikan harga dan spesifikasi dengan kebutuhan Anda.</p>
+            </div>
+          </div>
+
+          <div id="ai-error-box" class="alert-box alert-box--error-dark" hidden></div>
+
+          <div id="ai-result-card" class="ai-result-card" hidden aria-live="polite">
+            <div class="ai-result-card__header">
+              <span class="badge badge--lime">Rekomendasi Gemini AI</span>
+              <span class="ai-result-card__query" id="ai-result-query"></span>
+            </div>
+            <div class="ai-result-card__body markdown-body" id="ai-result-body"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. AI Search Logs Section (search_logs) -->
+    <section class="logs-section" id="ai-logs-section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="logs-title-row">
+              <h2 class="section-title">Riwayat Rekomendasi AI</h2>
+              <span class="badge badge--periwinkle" id="logs-count-badge">0 riwayat</span>
+            </div>
+            <p class="section-subtitle">
+              Log pertanyaan pembeli &amp; jawaban AI yang tersimpan di database (<code>search_logs</code>).
+            </p>
+          </div>
+
+          <button type="button" id="refresh-logs-btn" class="btn btn--outline-dark btn--sm">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M21 12a9 9 0 11-2.64-6.36" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              <path d="M21 3v6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Refresh Riwayat</span>
+          </button>
+        </div>
+
+        <div id="logs-error-box" class="alert-box alert-box--error" hidden></div>
+        <div id="logs-grid" class="logs-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer__inner">
+      <div class="footer__brand">
+        <strong>SmartMarket</strong>
+        <span>&mdash; Smart Product Catalog &amp; AI Shopping Assistant</span>
+      </div>
+      <div class="footer__links">
+        <a href="#catalog-section">Katalog</a>
+        <a href="#ai-assistant-section">AI Assistant</a>
+        <a href="#ai-logs-section">Riwayat AI</a>
+        <a href="/api/products" target="_blank" rel="noopener noreferrer">GET /api/products</a>
+        <a href="/api/ai/logs" target="_blank" rel="noopener noreferrer">GET /api/ai/logs</a>
+        <a href="/h2-console" target="_blank" rel="noopener noreferrer">H2 Console</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 6. Modal Detail Produk (2-Column Back Market PDP style) -->
+  <div
+    id="product-detail-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="detail-title"
+    hidden
+  >
+    <div class="modal modal--detail">
+      <button type="button" id="detail-close-btn" class="modal__close" aria-label="Tutup detail produk">
+        &times;
+      </button>
+
+      <div class="detail-layout">
+        <!-- Left Column: Visual Stage + ID / Category -->
+        <div class="detail-visual-col">
+          <div class="detail-stage" id="detail-svg-stage"></div>
+          <div class="detail-meta-strip">
+            <span class="meta-pill" id="detail-id-pill">ID #1</span>
+            <span class="meta-pill" id="detail-category-pill">Kategori</span>
+          </div>
+        </div>
+
+        <!-- Right Column: Title, Price, Specs, aiGeneratedDescription, Ask AI CTA -->
+        <div class="detail-info-col">
+          <div class="detail-badges" id="detail-badges"></div>
+          <h2 class="detail-title" id="detail-title">Nama Produk</h2>
+          <div class="detail-price" id="detail-price">Rp 0</div>
+
+          <div class="detail-specs-box">
+            <h3 class="detail-box-label">Spesifikasi Teknis</h3>
+            <ul class="detail-specs-list" id="detail-specs-list"></ul>
+          </div>
+
+          <div class="detail-ai-box" id="detail-ai-desc-box">
+            <div class="detail-ai-box__header">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z" fill="currentColor" />
+              </svg>
+              <span>Deskripsi AI (<code>aiGeneratedDescription</code>)</span>
+            </div>
+            <p class="detail-ai-box__text" id="detail-ai-desc-text"></p>
+          </div>
+
+          <div class="detail-actions">
+            <button type="button" id="detail-ask-ai-btn" class="btn btn--primary btn--lg btn--full">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z" fill="#DFF86D" />
+              </svg>
+              <span>Tanya AI Tentang Produk Ini</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. Modal Form Tambah Produk -->
+  <div
+    id="add-product-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="add-modal-title"
+    hidden
+  >
+    <div class="modal modal--form">
+      <button type="button" id="add-close-btn" class="modal__close" aria-label="Tutup form tambah produk">
+        &times;
+      </button>
+
+      <div class="modal-form-header">
+        <span class="badge badge--lilac">Auto-AI Description</span>
+        <h2 class="modal-form-header__title" id="add-modal-title">Tambah Produk Baru</h2>
+        <p class="modal-form-header__subtitle">
+          Data dikirim ke <code>POST /api/products</code>. Gemini AI akan otomatis membuatkan deskripsi pemasaran.
+        </p>
+      </div>
+
+      <div class="info-banner-periwinkle">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+          <path d="M12 11v5M12 8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <span>
+          Field <strong>aiGeneratedDescription</strong> tidak perlu diisi manual karena akan di-generate langsung oleh server melalui Spring AI.
+        </span>
+      </div>
+
+      <div id="add-form-error" class="alert-box alert-box--error" hidden></div>
+
+      <form id="add-product-form" class="product-form" novalidate>
+        <div class="form-group">
+          <label for="product-name-input" class="form-label">
+            Nama Produk <span class="required-mark">*</span>
+          </label>
+          <input
+            type="text"
+            id="product-name-input"
+            name="name"
+            class="form-control"
+            placeholder="Contoh: ASUS Zenbook 14 OLED"
+            required
+          />
+          <span class="field-error" id="err-name" hidden></span>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="product-price-input" class="form-label">
+              Harga (IDR) <span class="required-mark">*</span>
+            </label>
+            <input
+              type="number"
+              id="product-price-input"
+              name="price"
+              class="form-control"
+              min="0"
+              step="1"
+              placeholder="Contoh: 12500000"
+              required
+            />
+            <span class="field-hint" id="price-preview">Format: Rp 0</span>
+            <span class="field-error" id="err-price" hidden></span>
+          </div>
+
+          <div class="form-group">
+            <label for="product-category-select" class="form-label">
+              Kategori <span class="required-mark">*</span>
+            </label>
+            <select id="product-category-select" name="categoryId" class="form-control" required>
+              <option value="">Pilih kategori...</option>
+            </select>
+            <span class="field-error" id="err-category" hidden></span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="form-label-row">
+            <label for="product-specs-input" class="form-label">Spesifikasi Teknis</label>
+            <span class="char-counter" id="specs-char-count">0 / 1000</span>
+          </div>
+          <textarea
+            id="product-specs-input"
+            name="specs"
+            class="form-control form-textarea"
+            rows="4"
+            maxlength="1000"
+            placeholder="Contoh: Intel Core Ultra 5, RAM 16GB LPDDR5X, SSD 512GB NVMe, Layar 14&quot; OLED FHD+"
+          ></textarea>
+          <span class="field-error" id="err-specs" hidden></span>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" id="add-cancel-btn" class="btn btn--outline-dark">Batal</button>
+          <button type="submit" id="add-submit-btn" class="btn btn--primary">
+            <span id="add-submit-spinner" class="spinner" hidden></span>
+            <span id="add-submit-label">Simpan &amp; Generate Deskripsi AI</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/js/app.js" defer></script>
+</body>
+</html>
